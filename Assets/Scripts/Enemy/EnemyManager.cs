@@ -9,23 +9,23 @@ namespace ShootEmUp
     {
         [SerializeField] private BulletSystem bulletSystem;
         [SerializeField] private BulletConfig bulletConfig;
-        [SerializeField] private Enemy enemyPrefab;
+        [SerializeField] private GameObject enemyPrefab;
         [SerializeField] private Transform enemyContainer;
         [SerializeField] private EnemyPositions positions;
         [SerializeField] private GameObject player;
         [SerializeField] private float timeBetweenSpawns = 1f;
         
-        private ObjectPool<Enemy> _pool;
+        private ObjectPool _pool;
         private float _lastSpawnTime;
         
         private void Awake()
         {
-            _pool = new ObjectPool<Enemy>(64, enemyPrefab, enemyContainer);
+            _pool = new ObjectPool(64, enemyPrefab, enemyContainer);
         }
 
         private void Start()
         {
-            _pool.Warmup(16);
+            _pool.Warmup(4);
         }
 
         private void FixedUpdate()
@@ -44,10 +44,10 @@ namespace ShootEmUp
             var enemy = _pool.Spawn(spawnPoint.position, spawnPoint.rotation);
             
             enemy.GetComponent<EnemyMoveComponent>().SetDestination(attackPoint.position);
-            enemy.GetComponent<Enemy>().SetTarget(player);
+            enemy.GetComponent<EnemyAttackComponent>().SetTarget(player);
             
             enemy.GetComponent<HitPointsComponent>().OnDead += OnDestroyed;
-            enemy.GetComponent<Enemy>().OnFire += OnFire;
+            enemy.GetComponent<EnemyAttackComponent>().OnFire += OnFire;
 
             _lastSpawnTime = Time.realtimeSinceStartup;
         }
@@ -55,8 +55,8 @@ namespace ShootEmUp
         private void OnDestroyed(GameObject enemy)
         {
             enemy.GetComponent<HitPointsComponent>().OnDead -= OnDestroyed;
-            enemy.GetComponent<Enemy>().OnFire -= OnFire;
-            _pool.Despawn(enemy.GetComponent<Enemy>());
+            enemy.GetComponent<EnemyAttackComponent>().OnFire -= OnFire;
+            _pool.Despawn(enemy);
         }
 
         private void OnFire(EnemyFireInfo enemyFireInfo)

@@ -1,41 +1,36 @@
+using System;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace ShootEmUp
 {
-    public sealed class CharacterController : MonoBehaviour
+    public class PlayerAttackComponent : MonoBehaviour
     {
-        [SerializeField] private GameObject character; 
-        [SerializeField] private GameManager gameManager;
+        [SerializeField] private WeaponComponent weaponComponent;
         [SerializeField] private BulletSystem bulletSystem;
         [SerializeField] private BulletConfig bulletConfig;
-        
-        public bool FireRequired { get; set; }
 
-        private void OnEnable()
+        private bool _fireRequired;
+
+        private void Update()
         {
-            character.GetComponent<HitPointsComponent>().OnDead += OnDeath;
-        }
-
-        private void OnDisable()
-        {
-            character.GetComponent<HitPointsComponent>().OnDead -= OnDeath;
-        }
-
-        private void OnDeath(GameObject _) => gameManager.FinishGame();
-
-        private void FixedUpdate()
-        {
-            if (FireRequired)
+            if (Input.GetKeyDown(KeyCode.Space))
             {
-                MakeShot();
-                FireRequired = false;
+                _fireRequired = true;
             }
         }
 
+        private void FixedUpdate()
+        {
+            if (_fireRequired)
+            {
+                MakeShot();
+                _fireRequired = false;
+            }
+        }
+        
         private void MakeShot()
         {
-            var weapon = character.GetComponent<WeaponComponent>();
+            var weapon = weaponComponent;
             bulletSystem.SpawnBullet(new BulletSpawnArgs
             {
                 ownerType = OwnerType.Player,

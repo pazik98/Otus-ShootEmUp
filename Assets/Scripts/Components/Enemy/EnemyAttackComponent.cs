@@ -1,17 +1,15 @@
 using System;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace ShootEmUp
 {
-    public sealed class Enemy : MonoBehaviour, IPoolable
+    public class EnemyAttackComponent : MonoBehaviour
     {
         [SerializeField] private WeaponComponent weaponComponent;
-        [SerializeField] private EnemyMoveComponent moveComponent;
         [SerializeField] private float shootDelay = 2f;
-
+        
         public event Action<EnemyFireInfo> OnFire;
-
+        
         private GameObject _target;
         private float _lastShotTime;
 
@@ -19,19 +17,18 @@ namespace ShootEmUp
         {
             _target = target;
         }
-
-        public void Reset()
+        
+        private void Fire()
         {
-            _lastShotTime = 0;
+            var startPosition = weaponComponent.Position;
+            var vector = (Vector2) _target.transform.position - startPosition;
+            var direction = vector.normalized;
+            OnFire?.Invoke(new EnemyFireInfo(gameObject, startPosition, direction));
+            _lastShotTime = Time.realtimeSinceStartup;
         }
 
         private void FixedUpdate()
         {
-            if (!moveComponent.IsReached)
-            {
-                return;
-            }
-            
             if (!_target.GetComponent<HitPointsComponent>().IsHitPointsExists())
             {
                 return;
@@ -41,15 +38,6 @@ namespace ShootEmUp
             {
                 Fire();
             }
-        }
-
-        private void Fire()
-        {
-            var startPosition = weaponComponent.Position;
-            var vector = (Vector2) _target.transform.position - startPosition;
-            var direction = vector.normalized;
-            OnFire?.Invoke(new EnemyFireInfo(gameObject, startPosition, direction));
-            _lastShotTime = Time.realtimeSinceStartup;
         }
     }
 }

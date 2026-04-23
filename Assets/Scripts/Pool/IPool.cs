@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ShootEmUp
 {
-    public interface IPool<T> where T : IPoolable
+    public interface IPool<T>
     {
         int MaxSize { get; }
         

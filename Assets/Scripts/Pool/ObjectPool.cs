@@ -3,29 +3,29 @@ using UnityEngine;
 
 namespace ShootEmUp
 {
-    public class ObjectPool<T> : IPool<T> where T : MonoBehaviour, IPoolable
+    public class ObjectPool : IPool<GameObject>
     {
         private readonly int _maxSize;
-        private readonly T _prefab;
+        private readonly GameObject _prefab;
         private readonly Transform _container;
 
-        private readonly Queue<T> _queue;
-        private readonly HashSet<T> _activeObjects;
+        private readonly Queue<GameObject> _queue;
+        private readonly HashSet<GameObject> _activeObjects;
 
-        public ObjectPool(int maxSize, T prefab, Transform container)
+        public ObjectPool(int maxSize, GameObject prefab, Transform container)
         {
             _maxSize = maxSize;
             _prefab = prefab;
             _container = container;
-            _queue = new Queue<T>(_maxSize);
-            _activeObjects = new HashSet<T>(_maxSize);
+            _queue = new Queue<GameObject>(_maxSize);
+            _activeObjects = new HashSet<GameObject>(_maxSize);
         }
         
         public int MaxSize => _maxSize;
 
         public Transform Container => _container;
 
-        public IReadOnlyCollection<T> ActiveObjects => _activeObjects;
+        public IReadOnlyCollection<GameObject> ActiveObjects => _activeObjects;
         
         public int Count => _queue.Count + _activeObjects.Count;
 
@@ -44,7 +44,7 @@ namespace ShootEmUp
             }
         }
 
-        public T Spawn(Vector3 position, Quaternion rotation)
+        public GameObject Spawn(Vector3 position, Quaternion rotation)
         {
             if (_queue.Count == 0)
             {
@@ -71,12 +71,11 @@ namespace ShootEmUp
         }
         
 
-        public void Despawn(T poolable)
+        public void Despawn(GameObject gameObj)
         {
-            poolable.gameObject.SetActive(false);
-            _activeObjects.Remove(poolable);
-            _queue.Enqueue(poolable);
-            poolable.Reset();
+            gameObj.SetActive(false);
+            _activeObjects.Remove(gameObj);
+            _queue.Enqueue(gameObj);
         }
     }
 }

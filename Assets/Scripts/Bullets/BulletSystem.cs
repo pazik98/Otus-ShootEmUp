@@ -6,14 +6,14 @@ namespace ShootEmUp
     public sealed class BulletSystem : MonoBehaviour
     {
         [SerializeField] private Transform container;
-        [SerializeField] private Bullet prefab;
+        [SerializeField] private GameObject prefab;
         [SerializeField] private LevelBounds levelBounds;
 
-        private ObjectPool<Bullet> _pool;
+        private ObjectPool _pool;
 
         private void Awake()
         {
-            _pool = new ObjectPool<Bullet>(64, prefab, container);
+            _pool = new ObjectPool(64, prefab, container);
         }
 
         private void Start()
@@ -25,7 +25,7 @@ namespace ShootEmUp
         {
             foreach (var bullet in _pool.ActiveObjects)
             {
-                HandleBullet(bullet);
+                HandleBullet(bullet.GetComponent<Bullet>());
             }
         }
 
@@ -39,7 +39,7 @@ namespace ShootEmUp
 
         public void SpawnBullet(BulletSpawnArgs args)
         {
-            var bullet = _pool.Spawn(args.position, Quaternion.identity);
+            var bullet = _pool.Spawn(args.position, Quaternion.identity).GetComponent<Bullet>();
             
             bullet.Color = args.color;
             bullet.PhysicsLayer = args.physicsLayer;
@@ -53,7 +53,7 @@ namespace ShootEmUp
         private void DespawnBullet(Bullet bullet)
         {
             bullet.OnCollisionEntered -= OnBulletCollision;
-            _pool.Despawn(bullet);
+            _pool.Despawn(bullet.gameObject);
         }
         
         private void OnBulletCollision(Bullet bullet, Collision2D collision)
