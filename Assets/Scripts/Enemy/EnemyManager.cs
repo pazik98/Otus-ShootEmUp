@@ -1,57 +1,74 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ShootEmUp
 {
     public sealed class EnemyManager : MonoBehaviour
     {
-        [SerializeField]
-        private EnemyPool _enemyPool;
-
-        [SerializeField]
-        private BulletSystem _bulletSystem;
+        [SerializeField] private BulletSystem bulletSystem;
+        [SerializeField] private BulletConfig bulletConfig;
+        [SerializeField] private Enemy enemyPrefab;
+        [SerializeField] private Transform enemyContainer;
+        [SerializeField] private EnemyPositions positions;
+        [SerializeField] private GameObject player;
+        [SerializeField] private float timeBetweenSpawns = 1f;
         
-        private readonly HashSet<GameObject> m_activeEnemies = new();
-
-        private IEnumerator Start()
+        private ObjectPool<Enemy> _pool;
+        private float _lastSpawnTime;
+        
+        private void Awake()
         {
-            while (true)
+            _pool = new ObjectPool<Enemy>(64, enemyPrefab, enemyContainer);
+        }
+
+        private void Start()
+        {
+            _pool.Warmup(16);
+        }
+
+        private void FixedUpdate()
+        {
+            if (Time.realtimeSinceStartup - _lastSpawnTime > timeBetweenSpawns)
             {
-                yield return new WaitForSeconds(1);
-                var enemy = this._enemyPool.SpawnEnemy();
-                if (enemy != null)
-                {
-                    if (this.m_activeEnemies.Add(enemy))
-                    {
-                        enemy.GetComponent<HitPointsComponent>().hpEmpty += this.OnDestroyed;
-                        enemy.GetComponent<EnemyAttackAgent>().OnFire += this.OnFire;
-                    }    
-                }
+                CreateEnemy();
             }
+        }
+
+        private void CreateEnemy()
+        {
+            var spawnPoint = positions.RandomSpawnPosition();
+            var attackPoint = positions.RandomAttackPosition();
+            
+            var enemy = _pool.Spawn(spawnPoint.position, spawnPoint.rotation);
+            
+            enemy.GetComponent<EnemyMoveComponent>().SetDestination(attackPoint.position);
+            enemy.GetComponent<Enemy>().SetTarget(player);
+            
+            enemy.GetComponent<HitPointsComponent>().OnDead += OnDestroyed;
+            enemy.GetComponent<Enemy>().OnFire += OnFire;
+
+            _lastSpawnTime = Time.realtimeSinceStartup;
         }
 
         private void OnDestroyed(GameObject enemy)
         {
-            if (m_activeEnemies.Remove(enemy))
-            {
-                enemy.GetComponent<HitPointsComponent>().hpEmpty -= this.OnDestroyed;
-                enemy.GetComponent<EnemyAttackAgent>().OnFire -= this.OnFire;
-
-                _enemyPool.UnspawnEnemy(enemy);
-            }
+            enemy.GetComponent<HitPointsComponent>().OnDead -= OnDestroyed;
+            enemy.GetComponent<Enemy>().OnFire -= OnFire;
+            _pool.Despawn(enemy.GetComponent<Enemy>());
         }
 
-        private void OnFire(GameObject enemy, Vector2 position, Vector2 direction)
+        private void OnFire(EnemyFireInfo enemyFireInfo)
         {
-            _bulletSystem.FlyBulletByArgs(new BulletSystem.Args
+            bulletSystem.SpawnBullet(new BulletSpawnArgs
             {
-                isPlayer = false,
-                physicsLayer = (int) PhysicsLayer.ENEMY,
-                color = Color.red,
-                damage = 1,
-                position = position,
-                velocity = direction * 2.0f
+                ownerType = OwnerType.Enemy,
+                physicsLayer = (int) bulletConfig.physicsLayerType,
+                color = bulletConfig.color,
+                damage = bulletConfig.damage,
+                position = enemyFireInfo.position,
+                velocity = enemyFireInfo.direction * 2.0f
             });
         }
     }

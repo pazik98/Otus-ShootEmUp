@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ShootEmUp
 {
@@ -8,8 +9,8 @@ namespace ShootEmUp
     )]
     public sealed class BulletConfig : ScriptableObject
     {
-        [SerializeField]
-        public PhysicsLayer physicsLayer;
+        [FormerlySerializedAs("physicsLayer")] [SerializeField]
+        public PhysicsLayerType physicsLayerType;
 
         [SerializeField]
         public Color color;

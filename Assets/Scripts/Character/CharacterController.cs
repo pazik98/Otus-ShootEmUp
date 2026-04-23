@@ -8,42 +8,42 @@ namespace ShootEmUp
         [SerializeField] private GameObject character; 
         [SerializeField] private GameManager gameManager;
         [SerializeField] private BulletSystem bulletSystem;
-        [SerializeField] private BulletConfig _bulletConfig;
+        [SerializeField] private BulletConfig bulletConfig;
         
-        public bool _fireRequired;
+        public bool FireRequired { get; set; }
 
         private void OnEnable()
         {
-            this.character.GetComponent<HitPointsComponent>().hpEmpty += this.OnCharacterDeath;
+            character.GetComponent<HitPointsComponent>().OnDead += OnDeath;
         }
 
         private void OnDisable()
         {
-            this.character.GetComponent<HitPointsComponent>().hpEmpty -= this.OnCharacterDeath;
+            character.GetComponent<HitPointsComponent>().OnDead -= OnDeath;
         }
 
-        private void OnCharacterDeath(GameObject _) => this.gameManager.FinishGame();
+        private void OnDeath(GameObject _) => gameManager.FinishGame();
 
         private void FixedUpdate()
         {
-            if (this._fireRequired)
+            if (FireRequired)
             {
-                this.OnFlyBullet();
-                this._fireRequired = false;
+                MakeShot();
+                FireRequired = false;
             }
         }
 
-        private void OnFlyBullet()
+        private void MakeShot()
         {
-            var weapon = this.character.GetComponent<WeaponComponent>();
-            bulletSystem.FlyBulletByArgs(new BulletSystem.Args
+            var weapon = character.GetComponent<WeaponComponent>();
+            bulletSystem.SpawnBullet(new BulletSpawnArgs
             {
-                isPlayer = true,
-                physicsLayer = (int) this._bulletConfig.physicsLayer,
-                color = this._bulletConfig.color,
-                damage = this._bulletConfig.damage,
+                ownerType = OwnerType.Player,
+                physicsLayer = (int) bulletConfig.physicsLayerType,
+                color = bulletConfig.color,
+                damage = bulletConfig.damage,
                 position = weapon.Position,
-                velocity = weapon.Rotation * Vector3.up * this._bulletConfig.speed
+                velocity = weapon.Rotation * Vector3.up * bulletConfig.speed
             });
         }
     }

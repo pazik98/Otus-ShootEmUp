@@ -3,42 +3,66 @@ using UnityEngine;
 
 namespace ShootEmUp
 {
-    public sealed class Bullet : MonoBehaviour
+    public sealed class Bullet : MonoBehaviour, IPoolable
     {
         public event Action<Bullet, Collision2D> OnCollisionEntered;
 
-        [NonSerialized] public bool isPlayer;
-        [NonSerialized] public int damage;
-
         [SerializeField]
         private new Rigidbody2D rigidbody2D;
-
+        
         [SerializeField]
         private SpriteRenderer spriteRenderer;
+        
+        private OwnerType _ownerType;
+        private int _damage;
 
+        public Vector3 Velocity
+        {
+            get => rigidbody2D.velocity;
+            set => rigidbody2D.velocity = value;
+        }
+
+        public int PhysicsLayer
+        {
+            get => gameObject.layer;
+            set => gameObject.layer = value;
+        }
+
+        public Vector3 Position
+        {
+            get => transform.position;
+            set => transform.position = value;
+        }
+
+        public Color Color
+        {
+            get => spriteRenderer.color;
+            set => spriteRenderer.color = value;
+        }
+
+        public int Damage
+        {
+            get => _damage;
+            set => _damage = value;
+        }
+
+        public OwnerType OwnerType
+        {
+            get => _ownerType;
+            set => _ownerType = value;
+        }
+        
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            this.OnCollisionEntered?.Invoke(this, collision);
+            OnCollisionEntered?.Invoke(this, collision);
         }
 
-        public void SetVelocity(Vector2 velocity)
+        public void Reset()
         {
-            this.rigidbody2D.velocity = velocity;
-        }
-
-        public void SetPhysicsLayer(int physicsLayer)
-        {
-            this.gameObject.layer = physicsLayer;
-        }
-
-        public void SetPosition(Vector3 position)
-        {
-            this.transform.position = position;
-        }
-
-        public void SetColor(Color color)
-        {
-            this.spriteRenderer.color = color;
+            Velocity = Vector2.zero;
+            Position = Vector2.zero;
+            PhysicsLayer = 0;
+            Color = default;
         }
     }
 }
